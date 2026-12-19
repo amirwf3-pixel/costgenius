@@ -2,32 +2,19 @@
 
 **A source-grounded workspace for quantity takeoff and construction cost estimation.**
 
-CostGenius is an early-stage project focused on organizing the engineering data and workflows needed for building quantity takeoff (متره) and cost estimation (برآورد), with an initial focus on Iranian building works and official schedule-of-rates references.
+CostGenius targets transparent, reproducible quantity takeoff (متره) and cost estimation (برآورد) for Iranian building works.
 
-> **Project stage:** research and repository foundation. This repository does not yet contain a released calculation engine or a usable estimating application. The presence of a source document is not evidence that its items, rates, or formulas have been implemented or verified.
+> **Branch status:** the current `main` branch is still the initial source/research foundation. A substantially expanded implementation is proposed in [PR #1](https://github.com/amirwf3-pixel/costgenius/pull/1), including a TypeScript monorepo, calculation and price-book packages, a web/API stack, takeoff workflows, and reporting. That work is **not yet integrated into `main`**. GitHub currently reports the PR as non-mergeable because the branches have diverged. The latest recorded CI run failed at the formatting check; the branch was subsequently updated, so a fresh passing run is still required.
 
-## Current repository contents
+## Current `main` branch contents
 
-- A source directory reserved for reference material and provenance notes.
+- A source directory with provenance and rights-handling notes.
 - A copy of the **1404 Iranian building works base schedule of rates** PDF.
-- A project repository intended to evolve into a transparent, reproducible estimating workflow.
+- This project overview and the initial repository foundation.
 
-The source document is provided as a reference input. Its publication, effective date, applicable amendments, usage rights, and item-level interpretation must be checked before using it as a basis for an estimate.
+The source document is a reference input. Its publication, effective date, applicable amendments, usage rights, and item-level interpretation must be checked before using it as a basis for an estimate.
 
-## Intended direction
-
-The project is intended to develop around these capabilities:
-
-1. Structured work-item catalogue with source and edition metadata.
-2. Explicit quantity takeoff formulas, units, and measurable dimensions.
-3. Separation of quantities, base rates, coefficients, and calculated totals.
-4. Traceable rate provenance and effective-date handling.
-5. Exportable, reviewable BOQ and cost-estimate documents.
-6. Validation tests for formulas, units, rounding, and representative examples.
-
-These are development goals, not claims about functionality currently available in this repository.
-
-## Engineering principles
+## Intended engineering principles
 
 - **No invented rates:** every rate must have a traceable source or be explicitly user-entered.
 - **No hidden arithmetic:** quantities and totals should expose their calculation basis.
@@ -35,12 +22,10 @@ These are development goals, not claims about functionality currently available 
 - **Time matters:** every schedule-of-rates dataset must identify its edition and effective period.
 - **Estimates are not tenders:** generated quantities and prices require project-specific review.
 
-## Current status and next steps
-
-The repository is currently a source/research foundation. The next implementation milestone should establish a versioned data model for work items, units, rate sources, and quantity formulas before adding a user interface or claiming calculation coverage.
+For the implementation proposed in PR #1, see its [architecture](https://github.com/amirwf3-pixel/costgenius/blob/arena/01a0ce41-costgenius/ARCHITECTURE.md), [project scope](https://github.com/amirwf3-pixel/costgenius/blob/arena/01a0ce41-costgenius/PROJECT_SCOPE.md), and [deployment notes](https://github.com/amirwf3-pixel/costgenius/blob/arena/01a0ce41-costgenius/DEPLOYMENT.md).
 
 ## License and source material
 
-No project license is currently declared. Unless and until a license is added, all rights to original project material are reserved by the repository owner.
+No project license is currently declared on `main`. Unless and until a license is added, all rights to original project material are reserved by the repository owner.
 
-The included schedule-of-rates PDF is a third-party/publication source document and is **not** covered by any future license applied to original CostGenius code or documentation. Its reuse and redistribution terms must be assessed separately.
+The included schedule-of-rates PDF is third-party publication material and is **not** covered by any future license applied to original CostGenius code or documentation. Its reuse and redistribution terms must be assessed separately.

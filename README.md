@@ -4,7 +4,7 @@
 
 CostGenius targets transparent, reproducible quantity takeoff (متره) and cost estimation (برآورد) for Iranian building works.
 
-> **Branch status:** the current `main` branch is still the initial source/research foundation. A substantially expanded implementation is proposed in [PR #1](https://github.com/amirwf3-pixel/costgenius/pull/1), including a TypeScript monorepo, calculation and price-book packages, a web/API stack, takeoff workflows, and reporting. That work is **not yet integrated into `main`**. GitHub currently reports the PR as non-mergeable because the branches have diverged. The latest recorded CI run failed at the formatting check; the branch was subsequently updated, so a fresh passing run is still required.
+> **Branch status:** the current `main` branch is still the initial source/research foundation. A substantially expanded implementation is proposed in [draft PR #1](https://github.com/amirwf3-pixel/costgenius/pull/1), including a TypeScript monorepo, calculation and price-book packages, a web/API stack, takeoff workflows, and reporting. That work is **not yet integrated into `main`**. GitHub currently reports the PR as non-mergeable because the branches have diverged. The latest recorded CI run failed at the formatting check; the branch was subsequently updated, so a fresh passing run is still required.
 
 ## Current `main` branch contents
 

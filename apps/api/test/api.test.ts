@@ -930,6 +930,16 @@ describe('config validation (readApiConfig)', () => {
     expect(defaults.port).toBe(3000);
     expect(defaults.host).toBe('0.0.0.0');
     expect(defaults.datasetPath).toContain('verified-1404');
+    expect(defaults.trustedProxies).toEqual([]);
+    expect(
+      readApiConfig({
+        DATABASE_URL: 'postgresql://u@h/db',
+        TRUSTED_PROXIES: '127.0.0.1, ::1, 127.0.0.1',
+      }).trustedProxies,
+    ).toEqual(['127.0.0.1', '::1']);
+    expect(() =>
+      readApiConfig({ DATABASE_URL: 'postgresql://u@h/db', TRUSTED_PROXIES: '*, 127.0.0.1' }),
+    ).toThrow('comma-separated list of exact IP addresses');
     expect(
       readApiConfig({ DATABASE_URL: 'postgresql://u@h/db', PORT: '8080', HOST: '127.0.0.1' }).host,
     ).toBe('127.0.0.1');

@@ -146,3 +146,11 @@ its SHA-256 (`c49e3155…16fae0f`) — asserted by the pricebook test suite toge
 with the row count (1564). The dataset is immutable: no row, price, unit or status
 mutations, no old-edition imports, no regional values. No other prices, coefficients
 or regulations live in the repository, and the database is never the price master.
+
+## License and source material
+
+No project license is currently declared in this repository. Until the owner selects and adds a
+license, all rights to original CostGenius code and documentation are reserved. The official 1404
+price-book PDF and the additional Mabhas reference PDFs are third-party publications; they are not
+covered by any future license for original project material. Their redistribution and extracted-data
+rights must be assessed separately.

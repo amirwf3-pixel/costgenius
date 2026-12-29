@@ -18,11 +18,15 @@ production-path smoke test on a real PostgreSQL 16.9 server. Phase 8 adds the
 governance layer (CG-GOV §1–§4): S1 authentication (local accounts with scrypt
 passwords, server-side 12-hour sessions, login/logout/password-change, a fail-closed
 first-boot bootstrap admin), S2 role-based access control (five global roles, a
-centralized route-policy matrix, org_admin user management, 401/403 handling) and
-S3 the append-only audit trail (the 20-event catalog, written in the same
-transaction as the mutation, with UPDATE/DELETE denied to the application role at
-the PostgreSQL level). Everything else in PROJECT_SCOPE.md (reviewer sign-off,
-market prices, AI, worker, …) remains an unimplemented boundary.
+centralized route-policy matrix, org_admin user management, 401/403 handling), S3
+the append-only audit trail (the 20-event catalog, written in the same transaction
+as each mutation, with UPDATE/DELETE denied to the application role at the
+PostgreSQL level), and S4 minimal reviewer sign-off with the four-eyes rule and
+immutable finalized artifacts. P8-B adds the versioned price-book edition lifecycle:
+validated imports, activation/archive transitions, and estimate-version binding to
+the selected edition. Market-price ingestion, AI-assisted workflows, background
+worker processing, and regional coefficients remain deferred or unimplemented; see
+PROJECT_SCOPE.md for the exact implementation boundary.
 
 ## Requirements
 

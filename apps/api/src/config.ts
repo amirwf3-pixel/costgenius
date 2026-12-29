@@ -13,7 +13,7 @@ export interface ApiConfig {
   readonly databaseUrl: string;
   readonly port: number;
   readonly host: string;
-  /** Exact IPs/CIDRs of trusted reverse proxies; empty means forwarded headers are ignored. */
+  /** Exact IP addresses of trusted reverse proxies; empty means forwarded headers are ignored. */
   readonly trustedProxies: readonly string[];
   /** Path to the staged 1404 pricebook JSON (defaults to the in-repo verified dataset). */
   readonly datasetPath: string;

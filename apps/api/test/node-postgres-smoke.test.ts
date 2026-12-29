@@ -443,6 +443,7 @@ describe.skipIf(SMOKE_URL === undefined)('node-postgres → real PostgreSQL serv
       databaseUrl: url,
       port: 0, // ephemeral port — never collide with anything
       host: '127.0.0.1',
+      trustedProxies: [],
       datasetPath: DATASET_PATH,
       // P8-A S1 (CG-GOV §1.5): an empty users table without bootstrap credentials
       // fails closed — the deterministic TEST credentials come from test setup only.

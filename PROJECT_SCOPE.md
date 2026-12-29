@@ -36,12 +36,11 @@ CostGenius is a professional quantity-takeoff (متره) and cost-estimation (ب
 | Viewer       | Read-only, export                                   |
 | Data Steward | Manage market-price sources and price-book editions |
 
-> **Status note (2026-09-28, D-018 / P8-A S0):** this five-role model is
-> **contract-closed** for Phase 8 (the proposed V1.1) in
-> `apps/api/spec/CG-GOV-SPEC@0.1.0.md` — single organization, global roles, a frozen
-> route-authorization matrix, plus authentication, audit and minimal sign-off
-> contracts. None of it is implemented yet: the current system is single-user with no
-> authentication. The historical table above is preserved unchanged.
+> **Status note (historical snapshot, 2026-09-28; superseded by the implementation record below):**
+> D-018 originally closed the five-role governance contract for the proposed V1.1. At that
+> snapshot, authentication, audit and reviewer sign-off were contracts only. The subsequent
+> execution record below supersedes that earlier implementation status: P8-A S0–S4 and P8-B
+> S1–S4 are recorded as complete. The role table above remains the contract reference.
 
 ## 5. Non-negotiable quality requirements
 

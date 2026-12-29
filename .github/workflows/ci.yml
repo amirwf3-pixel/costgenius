@@ -21,4 +21,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Exercise the actual production entry point against a disposable PostgreSQL 16 server.
+      # Unit/integration suites using PGlite do not replace this real-server verification.
+      - run: pnpm --filter @costgenius/api run smoke:production
       - run: pnpm build --force

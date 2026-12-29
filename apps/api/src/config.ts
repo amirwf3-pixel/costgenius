@@ -90,7 +90,9 @@ function optionalTrustedProxies(env: NodeJS.ProcessEnv, key: string): readonly s
   if (value === undefined || value.trim().length === 0) return [];
   const addresses = value.split(',').map((address) => address.trim());
   if (addresses.some((address) => address.length === 0 || isIP(address) === 0)) {
-    throw new Error(`environment variable ${key} must be a comma-separated list of exact IP addresses`);
+    throw new Error(
+      `environment variable ${key} must be a comma-separated list of exact IP addresses`,
+    );
   }
   return [...new Set(addresses)];
 }

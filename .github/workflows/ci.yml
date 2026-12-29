@@ -17,10 +17,13 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Diagnose deployment guide formatting
+      - name: Diagnose Prettier formatting
         run: |
-          pnpm exec prettier DEPLOYMENT.md > /tmp/DEPLOYMENT.md
-          diff -u DEPLOYMENT.md /tmp/DEPLOYMENT.md || true
+          for file in DEPLOYMENT.md apps/api/src/schemas.ts packages/pricebook/test/pricebook-data.test.ts; do
+            output="/tmp/$(basename "$file")"
+            pnpm exec prettier "$file" > "$output"
+            diff -u "$file" "$output" || true
+          done
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck

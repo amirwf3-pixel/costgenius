@@ -2,15 +2,19 @@
 
 ## Official 1404 building-works price book
 
-The repository stores the source edition of the Iranian base schedule of rates for building works
-(فهرست‌بهای واحد پایه رشته ابنیه ۱۴۰۴) under `sources/`:
+The official Iranian base schedule of rates for building works (فهرست‌بهای واحد پایه رشته ابنیه
+۱۴۰۴) is stored as a PDF at the repository root on `main`. The staged, machine-readable dataset
+used by the price-book package lives under `packages/pricebook/data/`. Its provenance is bound to
+the exact 1404 source PDF by SHA-256; the package tests verify the checksum binding and dataset
+invariants. A checksum match proves file identity, not the correctness of every transcription or
+the legal right to redistribute the source.
 
-- `sources/mabhas-15.pdf`
-- `sources/mabhas4-96.pdf`
+## Additional reference documents
 
-The implemented price-book package keeps a staged, machine-readable dataset under
-`packages/pricebook/data/`. Its provenance is bound to the applicable source PDF by a SHA-256
-checksum, and package tests verify the binding and dataset invariants.
+The files `sources/mabhas-15.pdf` and `sources/mabhas4-96.pdf` are separate Iranian National
+Building Code reference documents (Topics 15 and 4). They are **not** the 1404 schedule of rates
+and are not the source file for the staged price-book dataset. Their presence does not imply that
+CostGenius currently performs regulatory-compliance checking.
 
 ## Data handling rules
 
@@ -29,7 +33,7 @@ independently reviewed. The status attached to each price-book row remains autho
 
 ## Rights
 
-The source PDFs are third-party publication material and are not covered by any license applied to
-original CostGenius code or documentation. Verify the publisher's terms before redistribution or
-embedding extracted content in another release. Do not treat the repository's code license as a
-license for these source documents.
+The price-book PDF and the additional reference PDFs are third-party publication material. They are
+not covered by any license applied to original CostGenius code or documentation. Verify the
+publisher's terms before redistribution or embedding extracted content in another release. Do not
+treat the repository's code license as a license for these source documents.

@@ -17,6 +17,10 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Diagnose deployment guide formatting
+        run: |
+          pnpm exec prettier DEPLOYMENT.md > /tmp/DEPLOYMENT.md
+          diff -u DEPLOYMENT.md /tmp/DEPLOYMENT.md || true
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck

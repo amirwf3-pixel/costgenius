@@ -103,7 +103,7 @@ export async function startApi(config: ApiConfig): Promise<RunningApi> {
     clock: dependencies.clock,
     datasetPath: config.datasetPath,
   });
-  const app = createApiServer(dependencies);
+  const app = createApiServer(dependencies, { trustedProxies: config.trustedProxies });
   app.addHook('onClose', async () => {
     await close();
   });

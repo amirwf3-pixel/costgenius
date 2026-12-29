@@ -332,8 +332,20 @@ async function findProjectTakeoffDocument(
 }
 
 /** Builds the Fastify instance with all routes (Phase 15 + D-016 takeoff). Pure composition. */
-export function createApiServer(deps: ApiDependencies): FastifyInstance {
-  const app = Fastify({ logger: false });
+export interface ApiServerOptions {
+  /** Exact reverse-proxy IPs allowed to supply X-Forwarded-* headers. */
+  readonly trustedProxies?: readonly string[];
+}
+
+export function createApiServer(
+  deps: ApiDependencies,
+  options: ApiServerOptions = {},
+): FastifyInstance {
+  const trustedProxies = options.trustedProxies ?? [];
+  const app = Fastify({
+    logger: false,
+    trustProxy: trustedProxies.length > 0 ? [...trustedProxies] : false,
+  });
 
   app.setErrorHandler((error, _request, reply) => {
     const { status, body } = mapError(error);

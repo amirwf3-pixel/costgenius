@@ -35,7 +35,7 @@ function sessionBody(response: { json: () => unknown }): LoginResponse {
 import type { ApiDependencies } from '../src/index.js';
 
 /** The shared raw-request server of the auth suite (NO cookie wrapper). */
-async function buildRawServer(): Promise<{
+async function buildRawServer(trustedProxies: readonly string[] = []): Promise<{
   server: AuthenticatedTestServer;
   userStore: DrizzleUserRepository;
   sessionStore: DrizzleSessionRepository;
@@ -69,7 +69,7 @@ async function buildRawServer(): Promise<{
     { users: userStore, sessions: sessionStore, clock: deps.clock },
     { bootstrapAdminUsername: TEST_ADMIN.username, bootstrapAdminPassword: TEST_ADMIN.password },
   );
-  const app = createApiServer(deps);
+  const app = createApiServer(deps, { trustedProxies });
   return {
     server: { app, cookie: '', rawInject: app.inject.bind(app) },
     userStore,
@@ -206,6 +206,35 @@ describe('P8-A S1 authentication & session core', () => {
     // Secure is set only when the deployment serves HTTPS (this request is http)
     expect(attrs.some((a) => a === 'Secure')).toBe(false);
     // SameSite=Strict + same-origin deployment ⇒ no CSRF token in V1.1 (CG-GOV §1.7)
+  });
+
+  it('sets Secure only when HTTPS is asserted by an explicitly trusted reverse proxy', async () => {
+    const untrusted = await server.rawInject({
+      method: 'POST',
+      url: '/auth/login',
+      headers: { 'x-forwarded-proto': 'https' },
+      payload: { username: TEST_ADMIN.username, password: TEST_ADMIN.password },
+    });
+    const untrustedHeader = untrusted.headers['set-cookie'];
+    const untrustedCookie = Array.isArray(untrustedHeader) ? untrustedHeader[0] : untrustedHeader;
+    expect(cookieAttributes(untrustedCookie)).not.toContain('Secure');
+
+    const trusted = await buildRawServer(['127.0.0.1']);
+    try {
+      const response = await trusted.server.rawInject({
+        method: 'POST',
+        url: '/auth/login',
+        headers: { 'x-forwarded-proto': 'https' },
+        payload: { username: TEST_ADMIN.username, password: TEST_ADMIN.password },
+      });
+      expect(response.statusCode).toBe(200);
+      const header = response.headers['set-cookie'];
+      const cookie = Array.isArray(header) ? header[0] : header;
+      expect(cookieAttributes(cookie)).toContain('Secure');
+    } finally {
+      await trusted.server.app.close();
+      await trusted.pg.close();
+    }
   });
 
   it('the raw session token is never persisted — only its SHA-256 digest', async () => {

@@ -1,3 +1,5 @@
+import { isIP } from 'node:net';
+
 /**
  * API configuration (composition root reads the environment; no secret ever lives here).
  *
@@ -11,6 +13,8 @@ export interface ApiConfig {
   readonly databaseUrl: string;
   readonly port: number;
   readonly host: string;
+  /** Exact IPs/CIDRs of trusted reverse proxies; empty means forwarded headers are ignored. */
+  readonly trustedProxies: readonly string[];
   /** Path to the staged 1404 pricebook JSON (defaults to the in-repo verified dataset). */
   readonly datasetPath: string;
   /**
@@ -63,6 +67,7 @@ export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
     databaseUrl: requiredDatabaseUrl(env),
     port: optionalInt(env, 'PORT', 3000),
     host: env['HOST'] ?? '0.0.0.0',
+    trustedProxies: optionalTrustedProxies(env, 'TRUSTED_PROXIES'),
     datasetPath:
       env['DATASET_PATH'] ??
       new URL('../../../packages/pricebook/data/verified-1404.staged.v0.1.0.json', import.meta.url)
@@ -74,4 +79,18 @@ export function readApiConfig(env: NodeJS.ProcessEnv): ApiConfig {
 
 function nonEmptyOrUndefined(value: string | undefined): string | undefined {
   return value === undefined || value.length === 0 ? undefined : value;
+}
+
+/**
+ * Explicit trusted proxy IPs for Fastify's request.protocol resolution. Never use "*":
+ * an untrusted client must not be able to forge X-Forwarded-Proto and suppress Secure.
+ */
+function optionalTrustedProxies(env: NodeJS.ProcessEnv, key: string): readonly string[] {
+  const value = env[key];
+  if (value === undefined || value.trim().length === 0) return [];
+  const addresses = value.split(',').map((address) => address.trim());
+  if (addresses.some((address) => address.length === 0 || isIP(address) === 0)) {
+    throw new Error(`environment variable ${key} must be a comma-separated list of exact IP addresses`);
+  }
+  return [...new Set(addresses)];
 }

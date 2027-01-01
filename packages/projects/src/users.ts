@@ -69,6 +69,23 @@ export interface UserStore {
   readonly updateIsActive: (userId: string, isActive: boolean) => Promise<void>;
   /** The last-active-admin guard reads this (CG-GOV §2.3: never lock the instance out). */
   readonly countActiveByRole: (role: UserRole) => Promise<number>;
+  /**
+   * Acquires the organization-level lock that serializes the last-active-org_admin
+   * guard (CG-GOV §2.3) for the CURRENT transaction.
+   *
+   * MUST be called inside a transaction (through the transaction-bound store):
+   * the lock is held until the transaction commits or rolls back, so a concurrent
+   * demotion/deactivation blocks here and re-reads the active-admin count only
+   * after the holder commits — the check-then-act race (two operations both
+   * observing multiple active admins and both removing admin privileges) cannot
+   * happen. Called outside a transaction the lock is released at the end of the
+   * enclosing statement and protects nothing; callers must not do that.
+   *
+   * Lock ordering: this is always the FIRST lock taken in the guard transactions
+   * (before any row write), and no other code path takes advisory locks, so the
+   * ordering is consistent and cannot deadlock.
+   */
+  readonly lockOrgAdminGuard: () => Promise<void>;
 }
 
 /** Persistence contract for `sessions` (implemented by `@costgenius/db`). */

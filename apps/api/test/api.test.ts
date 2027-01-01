@@ -834,13 +834,30 @@ describe('§25/§26 safety scan of the API source', () => {
         // - `password` identifiers are its vocabulary (parameters, hash field names,
         //   message text); the VALUES are scrypt hashes and never leave the module
         //   except into the users table (never a response body, log or audit detail);
-        // - `Number.parseInt` parses the scrypt encoding's N/r/p parameters
-        //   (CG-GOV §1.2) — hash-encoding infrastructure, not business coercion.
+        // - the scrypt encoding is a CLOSED contract (CG-GOV §1.2): verification
+        //   NEVER parses the stored N/r/p parameters — it compares them by exact
+        //   string equality against the compile-time SCRYPT constants and validates
+        //   the salt/hash hex shapes strictly, so a persisted/corrupted hash can
+        //   never choose attacker-amplifiable work parameters. The assertions below
+        //   pin that contract: zero numeric parsing, the three exact comparisons,
+        //   the two hex-shape guards, and scrypt invoked with the constants.
         //   Every other rule still applies (no Number(/parseFloat/Math.*/Date.now/
         //   Math.random/coercion defaults/secrets).
         const scryptParses = code.split('Number.parseInt(').length - 1;
-        expect(scryptParses).toBe(3); // exactly N, r, p of the stored scrypt encoding
-        code = code.replaceAll('Number.parseInt(', 'SCRYPT_PARAM_PARSE(');
+        expect(scryptParses).toBe(0); // no numeric parsing of the stored encoding, ever
+        for (const fixedParameter of [
+          'parts[1] !== String(SCRYPT.N)',
+          'parts[2] !== String(SCRYPT.r)',
+          'parts[3] !== String(SCRYPT.p)',
+        ]) {
+          expect(code.includes(fixedParameter), `auth.ts must pin ${fixedParameter}`).toBe(true);
+        }
+        for (const hexShape of ['^[0-9a-f]{32}$', '^[0-9a-f]{128}$']) {
+          expect(code.includes(hexShape), `auth.ts must validate ${hexShape}`).toBe(true);
+        }
+        for (const fixedOption of ['N: SCRYPT.N', 'r: SCRYPT.r', 'p: SCRYPT.p']) {
+          expect(code.includes(fixedOption), `auth.ts must derive with ${fixedOption}`).toBe(true);
+        }
         code = code.replaceAll('password', 'CREDENTIAL_FIELD');
       }
       if (file === 'authz.ts') {

@@ -63,6 +63,13 @@ function sessionFromRow(row: SessionRow): SessionRecord {
   };
 }
 
+/**
+ * Fixed advisory-lock key for the last-active-org_admin guard. This is the ONLY
+ * advisory lock in the system (no other code path takes one), so any fixed value
+ * works; it is documented here and must stay constant across deployments.
+ */
+const ORG_ADMIN_GUARD_LOCK_KEY = 727001;
+
 export class DrizzleUserRepository implements UserStore {
   readonly #db: DbExecutor;
 
@@ -123,6 +130,19 @@ export class DrizzleUserRepository implements UserStore {
         .where(and(eq(users.role, role), eq(users.isActive, true)))
     )[0];
     return row?.n ?? 0;
+  }
+
+  /**
+   * The organization-level guard lock (CG-GOV §2.3): a PostgreSQL transaction-scoped
+   * advisory lock (`pg_advisory_xact_lock`) with a fixed key. The single-tenant
+   * instance has exactly one organization, so one fixed key serializes every
+   * last-active-admin check-and-mutate transaction; the lock is released
+   * automatically at commit/rollback (never leaked on error). The key is arbitrary
+   * but FIXED — it must never change while instances sharing the database run
+   * different code, or mutual exclusion would silently break.
+   */
+  async lockOrgAdminGuard(): Promise<void> {
+    await this.#db.execute(sql`SELECT pg_advisory_xact_lock(${ORG_ADMIN_GUARD_LOCK_KEY})`);
   }
 }
 

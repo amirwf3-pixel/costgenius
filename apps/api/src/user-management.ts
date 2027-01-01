@@ -11,7 +11,7 @@
  * of the user is revoked, and there is no activate route in V1.1.
  */
 import { randomUUID } from 'node:crypto';
-import type { Actor, User, UserRole } from '@costgenius/projects';
+import type { Actor, User, UserRole, UserStore } from '@costgenius/projects';
 import { userCreated, userDeactivated, userRoleChanged } from '@costgenius/projects';
 import {
   hashPassword,
@@ -98,8 +98,8 @@ export async function listUsers(deps: AuditedAuthDependencies): Promise<PublicUs
   return (await deps.users.list()).map(publicUser);
 }
 
-async function requireUser(deps: AuditedAuthDependencies, userId: string): Promise<User> {
-  const user = await deps.users.findById(userId);
+async function requireUser(users: UserStore, userId: string): Promise<User> {
+  const user = await users.findById(userId);
   if (user === undefined) {
     throw new UserManagementError('USER_NOT_FOUND', `no user with id "${userId}" exists`);
   }
@@ -111,6 +111,15 @@ async function requireUser(deps: AuditedAuthDependencies, userId: string): Promi
  * ACTIVE org_admin may not be demoted while they are the LAST active org_admin — the
  * instance must never lock itself out (§1.5 bootstrap does not re-run; 409
  * CANNOT_DEACTIVATE_LAST_ORG_ADMIN). Changing to the same role is an idempotent 200.
+ *
+ * Atomicity: the target read, the last-admin count check, the role mutation and the
+ * audit event all run in ONE transaction, and the transaction FIRST takes the
+ * organization-level guard lock (`lockOrgAdminGuard` — a transaction-scoped advisory
+ * lock held until commit). A concurrent demotion/deactivation therefore blocks on
+ * the lock and re-reads the count only after this transaction commits, so two
+ * operations can never both observe multiple active admins and both demote. (The
+ * previous shape — count checked outside the mutation transaction — allowed exactly
+ * that interleaving and could leave the instance with no active admin.)
  */
 export async function changeUserRole(
   deps: AuditedAuthDependencies,
@@ -118,26 +127,27 @@ export async function changeUserRole(
   userId: string,
   role: UserRole,
 ): Promise<PublicUser> {
-  const user = await requireUser(deps, userId);
-  if (user.isActive && user.role === 'org_admin' && role !== 'org_admin') {
-    const activeAdmins = await deps.users.countActiveByRole('org_admin');
-    if (activeAdmins <= 1) {
-      throw new UserManagementError(
-        'CANNOT_DEACTIVATE_LAST_ORG_ADMIN',
-        'the last active org_admin cannot be deactivated or demoted (the instance must keep an active administrator)',
-      );
+  return await deps.transact(async (tx) => {
+    await tx.users.lockOrgAdminGuard();
+    const user = await requireUser(tx.users, userId);
+    if (user.isActive && user.role === 'org_admin' && role !== 'org_admin') {
+      const activeAdmins = await tx.users.countActiveByRole('org_admin');
+      if (activeAdmins <= 1) {
+        throw new UserManagementError(
+          'CANNOT_DEACTIVATE_LAST_ORG_ADMIN',
+          'the last active org_admin cannot be deactivated or demoted (the instance must keep an active administrator)',
+        );
+      }
     }
-  }
-  if (user.role !== role) {
-    // S3: the role change and its `user.role_changed` event commit together; an
-    // idempotent same-role request performs no mutation and emits no event (§4.3:
-    // the event corresponds to the actual transition).
-    await deps.transact(async (tx) => {
+    if (user.role !== role) {
+      // S3: the role change and its `user.role_changed` event commit together; an
+      // idempotent same-role request performs no mutation and emits no event (§4.3:
+      // the event corresponds to the actual transition).
       await tx.users.updateRole(userId, role);
       await appendAuditEvent(tx.audit, userRoleChanged(actor, userId, user.role, role), deps.clock);
-    });
-  }
-  return publicUser({ ...user, role });
+    }
+    return publicUser({ ...user, role });
+  });
 }
 
 /**
@@ -146,34 +156,41 @@ export async function changeUserRole(
  * revoked. Guard rails: you cannot deactivate your own account (403 FORBIDDEN), and
  * the last active org_admin cannot be deactivated (409). Deactivating an
  * already-inactive account is an idempotent 200.
+ *
+ * Atomicity: same shape as `changeUserRole` — the target read, the self-check, the
+ * last-admin count check, the soft deactivation, the session revocations and the
+ * audit event all run in ONE transaction that FIRST takes the organization-level
+ * guard lock, so a concurrent demotion/deactivation re-reads the count only after
+ * this transaction commits and can never jointly remove the last active admin.
  */
 export async function deactivateUser(
   deps: AuditedAuthDependencies,
   actor: Actor,
   userId: string,
 ): Promise<PublicUser> {
-  const user = await requireUser(deps, userId);
-  if (user.userId === actor.userId) {
-    throw new UserManagementError('FORBIDDEN', 'you cannot deactivate your own account');
-  }
-  if (user.isActive && user.role === 'org_admin') {
-    const activeAdmins = await deps.users.countActiveByRole('org_admin');
-    if (activeAdmins <= 1) {
-      throw new UserManagementError(
-        'CANNOT_DEACTIVATE_LAST_ORG_ADMIN',
-        'the last active org_admin cannot be deactivated or demoted (the instance must keep an active administrator)',
-      );
+  return await deps.transact(async (tx) => {
+    await tx.users.lockOrgAdminGuard();
+    const user = await requireUser(tx.users, userId);
+    if (user.userId === actor.userId) {
+      throw new UserManagementError('FORBIDDEN', 'you cannot deactivate your own account');
     }
-  }
-  if (user.isActive) {
-    // S3: the soft deactivation, the session revocations and the `user.deactivated`
-    // event commit in ONE transaction; an idempotent re-deactivation of an already
-    // inactive account performs no mutation and emits no event.
-    await deps.transact(async (tx) => {
+    if (user.isActive && user.role === 'org_admin') {
+      const activeAdmins = await tx.users.countActiveByRole('org_admin');
+      if (activeAdmins <= 1) {
+        throw new UserManagementError(
+          'CANNOT_DEACTIVATE_LAST_ORG_ADMIN',
+          'the last active org_admin cannot be deactivated or demoted (the instance must keep an active administrator)',
+        );
+      }
+    }
+    if (user.isActive) {
+      // S3: the soft deactivation, the session revocations and the `user.deactivated`
+      // event commit in ONE transaction; an idempotent re-deactivation of an already
+      // inactive account performs no mutation and emits no event.
       await tx.users.updateIsActive(userId, false);
       await tx.sessions.deleteAllByUser(userId);
       await appendAuditEvent(tx.audit, userDeactivated(actor, user), deps.clock);
-    });
-  }
-  return publicUser({ ...user, isActive: false });
+    }
+    return publicUser({ ...user, isActive: false });
+  });
 }

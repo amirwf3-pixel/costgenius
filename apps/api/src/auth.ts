@@ -94,7 +94,9 @@ export async function verifyPassword(password: string, encoded: string): Promise
     parts[3] !== String(SCRYPT.p) ||
     !/^[0-9a-f]{32}$/.test(parts[4] ?? '') ||
     !/^[0-9a-f]{128}$/.test(parts[5] ?? '')
-  ) return false;
+  ) {
+    return false;
+  }
   const salt = Buffer.from(parts[4]!, 'hex');
   const expected = Buffer.from(parts[5]!, 'hex');
   try {

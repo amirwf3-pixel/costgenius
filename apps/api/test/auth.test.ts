@@ -476,13 +476,19 @@ describe('P8-A S1 bootstrap (CG-GOV §1.5)', () => {
       await expect(
         ensureBootstrapAdmin(
           { users, sessions, clock: () => FIXED_INSTANT },
-          { bootstrapAdminUsername: 'A', bootstrapAdminPassword: 'valid-password-123' }, // invalid username shape
+          {
+            bootstrapAdminUsername: 'A',
+            bootstrapAdminPassword: 'valid-password-123',
+          }, // invalid username shape
         ),
       ).rejects.toThrow(/bootstrap required/i);
       await expect(
         ensureBootstrapAdmin(
           { users, sessions, clock: () => FIXED_INSTANT },
-          { bootstrapAdminUsername: 'admin', bootstrapAdminPassword: 'short' }, // invalid password shape
+          {
+            bootstrapAdminUsername: 'admin',
+            bootstrapAdminPassword: 'short',
+          }, // invalid password shape
         ),
       ).rejects.toThrow(/bootstrap required/i);
       expect(await users.count()).toBe(0); // never a silently created default account
@@ -532,7 +538,6 @@ describe('P8-A S1 bootstrap (CG-GOV §1.5)', () => {
     }
   });
 });
-
 
 describe('stored scrypt hash validation', () => {
   it('accepts the canonical supported encoding and rejects a wrong password', async () => {

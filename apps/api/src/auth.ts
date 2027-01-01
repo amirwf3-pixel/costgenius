@@ -85,15 +85,24 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, encoded: string): Promise<boolean> {
   const parts = encoded.split('$');
   if (parts.length !== 6 || parts[0] !== 'scrypt') return false;
-  const n = Number.parseInt(parts[1] ?? '', 10);
-  const r = Number.parseInt(parts[2] ?? '', 10);
-  const p = Number.parseInt(parts[3] ?? '', 10);
-  const salt = Buffer.from(parts[4] ?? '', 'hex');
-  const expected = Buffer.from(parts[5] ?? '', 'hex');
-  if (!Number.isInteger(n) || !Number.isInteger(r) || !Number.isInteger(p)) return false;
-  if (salt.length === 0 || expected.length === 0) return false;
+  // This is a closed encoding, not a configurable KDF descriptor. Never let a
+  // persisted/corrupted hash choose attacker-amplifiable scrypt work parameters.
+  // Exact strings also reject parseInt-style numeric prefixes and non-canonical hex.
+  if (
+    parts[1] !== String(SCRYPT.N) ||
+    parts[2] !== String(SCRYPT.r) ||
+    parts[3] !== String(SCRYPT.p) ||
+    !/^[0-9a-f]{32}$/.test(parts[4] ?? '') ||
+    !/^[0-9a-f]{128}$/.test(parts[5] ?? '')
+  ) return false;
+  const salt = Buffer.from(parts[4]!, 'hex');
+  const expected = Buffer.from(parts[5]!, 'hex');
   try {
-    const actual = await scrypt(password, salt, expected.length, { N: n, r, p });
+    const actual = await scrypt(password, salt, SCRYPT.KEY_LENGTH, {
+      N: SCRYPT.N,
+      r: SCRYPT.r,
+      p: SCRYPT.p,
+    });
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   } catch {
     return false;

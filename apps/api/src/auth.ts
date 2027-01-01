@@ -88,17 +88,19 @@ export async function verifyPassword(password: string, encoded: string): Promise
   // This is a closed encoding, not a configurable KDF descriptor. Never let a
   // persisted/corrupted hash choose attacker-amplifiable scrypt work parameters.
   // Exact strings also reject parseInt-style numeric prefixes and non-canonical hex.
+  const saltHex = parts[4] ?? '';
+  const hashHex = parts[5] ?? '';
   if (
     parts[1] !== String(SCRYPT.N) ||
     parts[2] !== String(SCRYPT.r) ||
     parts[3] !== String(SCRYPT.p) ||
-    !/^[0-9a-f]{32}$/.test(parts[4] ?? '') ||
-    !/^[0-9a-f]{128}$/.test(parts[5] ?? '')
+    !/^[0-9a-f]{32}$/.test(saltHex) ||
+    !/^[0-9a-f]{128}$/.test(hashHex)
   ) {
     return false;
   }
-  const salt = Buffer.from(parts[4]!, 'hex');
-  const expected = Buffer.from(parts[5]!, 'hex');
+  const salt = Buffer.from(saltHex, 'hex');
+  const expected = Buffer.from(hashHex, 'hex');
   try {
     const actual = await scrypt(password, salt, SCRYPT.KEY_LENGTH, {
       N: SCRYPT.N,

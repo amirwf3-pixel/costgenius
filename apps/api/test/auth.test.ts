@@ -22,6 +22,7 @@ import {
   type AuthenticatedTestServer,
 } from './helpers.js';
 import { createApiServer, ensureBootstrapAdmin } from '../src/index.js';
+import { hashPassword, verifyPassword } from '../src/auth.js';
 
 /** Decodes an error body without leaking `any` (json() is `any` in fastify's types). */
 function errorCode(response: { json: () => unknown }): string {
@@ -529,5 +530,26 @@ describe('P8-A S1 bootstrap (CG-GOV §1.5)', () => {
     } finally {
       await pg.close();
     }
+  });
+});
+
+
+describe('stored scrypt hash validation', () => {
+  it('accepts the canonical supported encoding and rejects a wrong password', async () => {
+    const encoded = await hashPassword('correct-horse-battery');
+    await expect(verifyPassword('correct-horse-battery', encoded)).resolves.toBe(true);
+    await expect(verifyPassword('incorrect-password', encoded)).resolves.toBe(false);
+  });
+
+  it.each([
+    'scrypt$32768$8$1$' + 'a'.repeat(32) + '$' + 'b'.repeat(128),
+    'scrypt$16384junk$8$1$' + 'a'.repeat(32) + '$' + 'b'.repeat(128),
+    'scrypt$16384$16$1$' + 'a'.repeat(32) + '$' + 'b'.repeat(128),
+    'scrypt$16384$8$2$' + 'a'.repeat(32) + '$' + 'b'.repeat(128),
+    'scrypt$16384$8$1$' + 'a'.repeat(30) + '$' + 'b'.repeat(128),
+    'scrypt$16384$8$1$' + 'a'.repeat(32) + '$' + 'b'.repeat(126),
+    'scrypt$16384$8$1$' + 'A'.repeat(32) + '$' + 'b'.repeat(128),
+  ])('rejects malformed or unsupported stored encoding without deriving a key', async (encoded) => {
+    await expect(verifyPassword('any-password', encoded)).resolves.toBe(false);
   });
 });
